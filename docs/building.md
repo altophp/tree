@@ -43,9 +43,11 @@ $betweenRefs = TreeBuilder::fromGit(__DIR__.'/project', ['diff' => 'main..featur
 $atCommit = TreeBuilder::fromGit(__DIR__.'/project', ['commit' => 'v1.0.0']);
 ```
 
-The provider executes the local `git` command. Use it only with trusted local
-repository paths and references. A non-directory or non-repository path raises
-`InvalidArgumentException`; a failed Git command raises `RuntimeException`.
+The provider executes the local `git` command. The repository path and the
+references are escaped as shell arguments. Git still reads a reference that
+starts with `-` as an option: pass only trusted references. A non-directory or
+non-repository path raises `InvalidArgumentException`; a failed Git command
+raises `RuntimeException`.
 
 ## A custom provider
 

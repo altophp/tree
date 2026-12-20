@@ -109,7 +109,7 @@ final class GitProvider implements TreeSourceProviderInterface
         $output = [];
         $returnCode = 0;
 
-        exec("cd {$this->repositoryPath} && $command 2>&1", $output, $returnCode);
+        exec('cd ' . escapeshellarg($this->repositoryPath) . " && $command 2>&1", $output, $returnCode);
 
         if (0 !== $returnCode) {
             throw new \RuntimeException('Git command failed: ' . implode("\n", $output));
