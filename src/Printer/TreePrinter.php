@@ -82,9 +82,7 @@ final class TreePrinter implements TreePrinterInterface
     {
         $children = array_values($node->children);
 
-        $children = array_filter($children, function (TreeNode $child) {
-            return $this->options->shouldDisplay($child->name, $child->isDir);
-        });
+        $children = array_filter($children, fn(TreeNode $child): bool => $this->isVisible($child, $this->currentDepth));
 
         if (null !== $this->options->sortBy) {
             usort($children, function (TreeNode $a, TreeNode $b) {
@@ -102,6 +100,37 @@ final class TreePrinter implements TreePrinterInterface
         }
 
         return array_values($children);
+    }
+
+    /**
+     * Check whether a node at the given depth passes the filters.
+     *
+     * `pattern` and `files_only` apply to files: a directory stays visible
+     * when it leads to a visible file within the depth limit.
+     */
+    private function isVisible(TreeNode $node, int $depth): bool
+    {
+        $filtersFiles = $this->options->filesOnly || null !== $this->options->pattern;
+
+        if (!$node->isDir || !$filtersFiles || $this->options->dirsOnly) {
+            return $this->options->shouldDisplay($node->name, $node->isDir);
+        }
+
+        if (!$this->options->showHidden && str_starts_with($node->name, '.')) {
+            return false;
+        }
+
+        if (null !== $this->options->maxDepth && $depth >= $this->options->maxDepth) {
+            return false;
+        }
+
+        foreach ($node->children as $child) {
+            if ($this->isVisible($child, $depth + 1)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

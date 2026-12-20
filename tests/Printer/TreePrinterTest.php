@@ -15,6 +15,7 @@ namespace Alto\Tree\Tests\Printer;
 
 use Alto\Tree\Printer\TreePrinter;
 use Alto\Tree\Tree;
+use Alto\Tree\TreeBuilder;
 use Alto\Tree\TreeNode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -241,5 +242,36 @@ EOT;
 
         $expected = "└── dir1\n    ├── file1.txt\n    └── file2.txt\n";
         $this->assertEquals($expected, $output);
+    }
+
+    public function testPatternKeepsFoldersLeadingToMatchingFiles(): void
+    {
+        $tree = TreeBuilder::fromPaths(['project/src/App.php', 'project/docs/guide.md', 'project/README.md'], 'project');
+
+        $output = (new TreePrinter())->print($tree, ['pattern' => '*.php']);
+
+        $this->assertSame('└── src' . PHP_EOL . '    └── App.php' . PHP_EOL, $output);
+    }
+
+    public function testFilesOnlyKeepsFoldersLeadingToFiles(): void
+    {
+        $tree = TreeBuilder::fromPaths(['project/src/App.php', 'project/README.md'], 'project');
+        $tree->addChild(new TreeNode('project/var', true));
+
+        $output = (new TreePrinter())->print($tree, ['files_only' => true]);
+
+        $this->assertSame(
+            '├── src' . PHP_EOL . '│   └── App.php' . PHP_EOL . '└── README.md' . PHP_EOL,
+            $output,
+        );
+    }
+
+    public function testPatternDropsFoldersWhoseMatchesAreBeyondMaxDepth(): void
+    {
+        $tree = TreeBuilder::fromPaths(['project/src/Controller/Home.php', 'project/index.php'], 'project');
+
+        $output = (new TreePrinter())->print($tree, ['pattern' => '*.php', 'max_depth' => 1]);
+
+        $this->assertSame('└── index.php' . PHP_EOL, $output);
     }
 }
