@@ -17,6 +17,7 @@ use Alto\Tree\Parser\TreeParser;
 use Alto\Tree\Tree;
 use Alto\Tree\TreeNode;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TreeParser::class)]
@@ -266,5 +267,29 @@ EOT;
         $this->assertArrayHasKey('UseCase', $tree->children);
         $this->assertArrayHasKey('Analytical', $tree->children['UseCase']->children);
         $this->assertArrayHasKey('Sample.php', $tree->children['UseCase']->children);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideThreeLevelPlainIndentation(): iterable
+    {
+        yield 'two spaces' => ["project\n  src\n    Controller\n      Home.php\n  README.md\n"];
+        yield 'four spaces' => ["project\n    src\n        Controller\n            Home.php\n    README.md\n"];
+    }
+
+    #[DataProvider('provideThreeLevelPlainIndentation')]
+    public function testItParsesThreeLevelsOfPlainIndentation(string $input): void
+    {
+        $tree = $this->parser->parse($input);
+
+        $this->assertSame(['src', 'README.md'], array_keys($tree->children));
+
+        $src = $tree->children['src'];
+        $this->assertSame(['Controller'], array_keys($src->children));
+
+        $controller = $src->children['Controller'];
+        $this->assertSame(['Home.php'], array_keys($controller->children));
+        $this->assertSame('project/src/Controller/Home.php', $controller->children['Home.php']->path);
     }
 }

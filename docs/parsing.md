@@ -29,7 +29,8 @@ project
 ```
 
 The first line becomes the root path. Empty lines are ignored. Indentation
-defines parent-child relationships.
+defines parent-child relationships. Plain indentation uses two or four spaces
+per level: the first indented line sets the width.
 
 Because the text carries no explicit node type, a name containing a dot is
 treated as a file and another name as a directory. Use [Building](building.md)

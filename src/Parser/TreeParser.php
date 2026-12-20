@@ -35,6 +35,7 @@ final class TreeParser implements TreeParserInterface
 
         $pathStack = [[$root, 0]];
         $currentIndentLevel = 0;
+        $plainIndentUnit = $this->detectPlainIndentUnit($lines);
 
         // Process each line after the root
         for ($i = 1; $i < count($lines); ++$i) {
@@ -46,7 +47,7 @@ final class TreeParser implements TreeParserInterface
             }
 
             // Calculate indent level
-            $indentLevel = $this->getIndentLevel($line);
+            $indentLevel = $this->getIndentLevel($line, $plainIndentUnit);
 
             // Extract node name from the line
             $name = $this->extractNodeName($line);
@@ -85,9 +86,28 @@ final class TreeParser implements TreeParserInterface
     }
 
     /**
+     * Returns the number of spaces per level of plain indentation.
+     *
+     * The width of the first indented line without list marker or branch
+     * characters sets the unit, so two and four spaces per level both work.
+     *
+     * @param array<int, string> $lines
+     */
+    private function detectPlainIndentUnit(array $lines): int
+    {
+        foreach (array_slice($lines, 1) as $line) {
+            if (preg_match('/^( +)[^\s│├└─*\-]/u', $line, $matches)) {
+                return strlen($matches[1]);
+            }
+        }
+
+        return 2;
+    }
+
+    /**
      * Calculates the indentation level based on various formats.
      */
-    private function getIndentLevel(string $line): int
+    private function getIndentLevel(string $line, int $plainIndentUnit): int
     {
         // Count leading spaces before any character
         preg_match('/^(\s*)/', $line, $matches);
@@ -98,13 +118,13 @@ final class TreeParser implements TreeParserInterface
             return intdiv(mb_strlen($indent), 2);
         }
 
-        // For tree format with branches, each level is typically 4 characters
-        if (preg_match('/^([ │├└]*)/', $line, $matches)) {
+        // For tree format with branches, each level is 4 characters
+        if (preg_match('/^\s*[│├└]/u', $line) && preg_match('/^([ │├└]*)/u', $line, $matches)) {
             return intdiv(mb_strlen($matches[1]), 4);
         }
 
-        // For simple indentation (no special characters)
-        return intdiv(mb_strlen($indent), 2);
+        // For plain indentation, each level is the detected unit
+        return intdiv(mb_strlen($indent), $plainIndentUnit);
     }
 
     /**
