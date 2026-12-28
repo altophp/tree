@@ -1,38 +1,63 @@
-# Parsing
+# Parse a printed tree
 
-`TreeParser` reads common textual tree formats and returns a `Tree`.
+A tree printed in a README, an issue, or the output of the `tree` command is
+text. `TreeParser` reads it back into a `Tree`:
 
 ```php
 use Alto\Tree\Parser\TreeParser;
 
-$input = <<<'TREE'
+$tree = (new TreeParser())->parse(<<<'TREE'
 project
 ├── src
 │   └── App.php
 └── tests
     └── AppTest.php
-TREE;
-
-$tree = (new TreeParser())->parse($input);
+TREE);
 
 echo $tree->children['src']->children['App.php']->path;
 ```
 
-The parser also accepts `*` or `-` lists and plain indentation:
-
 ```text
-project
-  src
-    App.php
-  tests
-    AppTest.php
+project/src/App.php
 ```
 
-The first line becomes the root path. Empty lines are ignored. Indentation
-defines parent-child relationships. Plain indentation uses two or four spaces
-per level: the first indented line sets the width.
+The first line is the root. Each line after it is a node, placed under the
+closest line above it with less indentation. Empty lines are skipped.
 
-Because the text carries no explicit node type, a name containing a dot is
-treated as a file and another name as a directory. Use [Building](building.md)
-with `NodeData` when extensionless files or dotted directories must be typed
-exactly.
+## Formats
+
+The parser reads three formats, with the same result:
+
+- box-drawing branches, as above, four characters per level;
+- lists with `-` or `*` markers, two spaces per level;
+- plain indentation, two or four spaces per level. The first indented line
+  sets the width.
+
+```php
+use Alto\Tree\Parser\TreeParser;
+use Alto\Tree\Printer\TreePrinter;
+
+$tree = (new TreeParser())->parse(<<<'TREE'
+project
+- src
+  - Controller
+    - HomeController.php
+- README.md
+TREE);
+
+echo (new TreePrinter())->print($tree);
+```
+
+```text
+├── src
+│   └── Controller
+│       └── HomeController.php
+└── README.md
+```
+
+## Files and folders
+
+Text carries no type, so the parser decides from the name: a name with a dot
+is a file, any other name a folder. `Makefile` becomes a folder, and
+`alto.tree` a file. When names mislead, build the tree from
+[your own source](building.md#from-your-own-source).

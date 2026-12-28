@@ -1,37 +1,69 @@
-# Printing
+# Print and filter a tree
 
-`TreePrinter::print()` returns box-drawing output for a `TreeNode`. The root
-name is omitted, leaving only its descendants.
+`TreePrinter::print()` draws a tree with box-drawing branches, one entry per
+line, starting with the children of the node you pass. Options filter, sort,
+and add file details:
 
 ```php
 use Alto\Tree\Printer\TreePrinter;
-
-$output = (new TreePrinter())->print($tree, [
-    'show_hidden' => false,
-    'pattern' => '*.php',
-    'max_depth' => 3,
-    'sort_by' => 'name',
-    'sort_order' => 'asc',
-]);
-```
-
-Available filters are `show_hidden`, `files_only`, `dirs_only`, `pattern`, and
-`max_depth`. Sort by `name`, `size`, `date`, or `type`, in `asc` or `desc`
-order.
-
-## Filter files
-
-`pattern` matches file names with `fnmatch()`. `pattern` and `files_only` keep
-the directories that lead to a visible file and drop the others:
-
-```php
 use Alto\Tree\TreeBuilder;
 
 $tree = TreeBuilder::fromPaths([
+    'project/tests/AppTest.php',
     'project/src/App.php',
-    'project/docs/guide.md',
-    'project/README.md',
+    'project/.env',
 ], 'project');
+
+echo (new TreePrinter())->print($tree, ['show_hidden' => false, 'sort_by' => 'name']);
+```
+
+```text
+├── src
+│   └── App.php
+└── tests
+    └── AppTest.php
+```
+
+Each line ends with `PHP_EOL`.
+
+## Filters
+
+- `show_hidden` (bool, `true`): shows the entries whose name starts with a
+  dot.
+- `dirs_only` (bool, `false`): shows folders only.
+- `files_only` (bool, `false`): keeps files and the folders leading to them.
+  Empty folders disappear.
+- `pattern` (string, `null`): matches file names with `fnmatch()`. Parent
+  folders stay visible even when their names do not match.
+- `max_depth` (int, `null`): the deepest level printed, counting the first
+  level as 0.
+
+```php
+use Alto\Tree\Printer\TreePrinter;
+use Alto\Tree\TreeBuilder;
+
+$tree = TreeBuilder::fromPaths([
+    'project/src/Controller/HomeController.php',
+    'project/src/App.php',
+], 'project');
+
+echo (new TreePrinter())->print($tree, ['max_depth' => 1]);
+```
+
+```text
+└── src
+    ├── Controller
+    └── App.php
+```
+
+To show only PHP files, pass a pattern. The printer keeps the path to
+each match.
+
+```php
+use Alto\Tree\Printer\TreePrinter;
+use Alto\Tree\TreeBuilder;
+
+$tree = TreeBuilder::fromPaths(['project/src/App.php', 'project/docs/guide.md'], 'project');
 
 echo (new TreePrinter())->print($tree, ['pattern' => '*.php']);
 ```
@@ -41,33 +73,38 @@ echo (new TreePrinter())->print($tree, ['pattern' => '*.php']);
     └── App.php
 ```
 
-With `files_only`, the same tree prints every file and the directories that
-hold them:
+## Sorting
 
-```text
-├── src
-│   └── App.php
-├── docs
-│   └── guide.md
-└── README.md
-```
+Without `sort_by`, entries keep the order they were added in.
 
-With `dirs_only`, `pattern` matches directory names instead.
+- `sort_by` (string, `null`): `name` (without case), `type` (folders first,
+  then by name), `size`, or `date`.
+- `sort_order` (string, `asc`): `asc`, or `desc` to reverse the order.
 
-## Print metadata
+`size` and `date` read the metadata of a tree built from a folder with
+`with_metadata`; entries without it count as 0.
 
-Metadata output is meaningful when the tree was built from the filesystem
-with `with_metadata` enabled:
+## File details
+
+With metadata, from [a folder](building.md#from-a-folder) read with
+`with_metadata`, three options add details after each name:
+
+- `show_size` (bool, `false`): the size, such as `(7 B)`.
+- `show_date` (bool, `false`): the modification time, as `Y-m-d H:i`.
+- `show_permissions` (bool, `false`): the permissions, such as `[0644]`.
 
 ```php
-$output = (new TreePrinter())->print($tree, [
-    'show_size' => true,
-    'show_date' => true,
-    'show_permissions' => true,
-]);
+use Alto\Tree\Printer\TreePrinter;
+use Alto\Tree\TreeBuilder;
+
+$tree = TreeBuilder::fromFilesystem('site', ['with_metadata' => true]);
+
+echo (new TreePrinter())->print($tree->children['content']->children['blog'], ['show_size' => true]);
 ```
 
-Set `colors` to `true` to color directory names blue for terminal output.
+```text
+└── hello.md (8 B)
+```
 
-`PrinterOptions::fromArray()` converts the option array into an immutable
-object. The public printer accepts the array directly.
+`colors` (bool, `false`) writes folder names in blue, with ANSI codes, for a
+terminal.
