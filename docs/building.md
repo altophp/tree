@@ -38,10 +38,19 @@ source](#from-your-own-source), which gives each node its type.
 
 ## From a folder
 
-`fromFilesystem()` reads a folder and everything below it. To run these
-examples, copy [the sample folder](https://github.com/altophp/tree/tree/main/tests/fixtures/docs/site)
-to an empty working directory as `site`. The Git example below initializes
-a repository in that copy.
+`fromFilesystem()` reads a folder and everything below it. Create a small
+site in an empty working directory for this example and the Git example
+below.
+
+```bash
+mkdir -p site/content/blog site/public site/var
+printf '# Site\n' > site/README.md
+touch site/content/index.md site/content/blog/hello.md
+touch site/public/robots.txt site/var/cache.txt
+```
+
+Run the PHP examples from the same directory. The first one excludes
+`var` and its contents.
 
 ```php
 use Alto\Tree\Printer\TreePrinter;
@@ -94,8 +103,8 @@ exist.
 
 ## From a Git repository
 
-`fromGit()` lists the files Git knows, through the `git` command. Here the
-example first tracks two files of a new repository:
+`fromGit()` uses Git to list tracked files. This example creates a repository
+and tracks the README and all files under `content`.
 
 ```php
 use Alto\Tree\Printer\TreePrinter;
